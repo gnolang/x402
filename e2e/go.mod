@@ -17,7 +17,7 @@ go 1.26.10
 replace github.com/gnolang/x402 => ..
 
 require (
-	github.com/gnolang/gno v1.7.1
+	github.com/gnolang/gno v1.8.1
 	github.com/gnolang/x402 v0.0.0
 	github.com/rogpeppe/go-internal v1.15.0
 	github.com/stretchr/testify v1.12.1
