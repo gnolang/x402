@@ -21,7 +21,7 @@ import { relative } from "node:path";
 
 import { Bip39 } from "@cosmjs/crypto";
 import { GnoJSONRPCProvider, GnoWallet } from "@gnolang/gno-js-client";
-import { generateEntropy } from "@gnolang/tm2-js-client";
+import { AccountNotInitializedError, generateEntropy } from "@gnolang/tm2-js-client";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
 import { decodePaymentRequiredHeader, decodePaymentResponseHeader } from "@x402/core/http";
 
@@ -203,9 +203,8 @@ try {
   }
   // Thrown when the seller or the node cannot be reached, or no payment can be
   // signed, such as for an account the chain has never funded.
-  // tm2-js-client marks an address with no account only by this message.
   notPaid(
-    err instanceof Error && err.message === "account is not initialized"
+    err instanceof AccountNotInitializedError
       ? `${address} has no account at ${node}; fund it, then run this again (https://faucet.gno.land funds the public testnets)`
       : err,
   );
