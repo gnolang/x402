@@ -2,6 +2,7 @@ package exact_test
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"slices"
 	"strings"
@@ -332,4 +333,37 @@ func TestTheMechanismRefusesAPayloadCarryingNoTransaction(t *testing.T) {
 			assert.Equal(t, exact.ReasonMalformedTransaction, refusal.InvalidReason)
 		})
 	}
+}
+
+// TestTheMechanismRefusesANonCanonicalTransactionOffline re-encodes a payment
+// signed for real with its first tag as a two-byte varint. The bytes decode to
+// the same transaction under another hash, and gno refuses every encoding but
+// the canonical one, so the payment cannot settle and is refused before the
+// node is read.
+func TestTheMechanismRefusesANonCanonicalTransactionOffline(t *testing.T) {
+	txB64, account := exacttest.SignedTx(t, nil)
+	canonical, err := base64.StdEncoding.DecodeString(txB64)
+	require.NoError(t, err)
+	require.Less(t, canonical[0], byte(0x80))
+	padded := slices.Concat([]byte{canonical[0] | 0x80, 0x00}, canonical[1:])
+
+	node := &exacttest.Node{Account: account, OnAccount: func() { t.Error("the node was read") }}
+	facilitator := exact.NewFacilitator(node, exacttest.ChainID)
+	requirements := exacttest.Requirements()
+	payload := exacttest.PaymentPayload(requirements, base64.StdEncoding.EncodeToString(padded))
+
+	_, verifyErr := facilitator.Verify(context.Background(), payload, requirements, nil)
+	_, settleErr := facilitator.Settle(context.Background(), payload, requirements, nil)
+
+	for name, err := range map[string]error{"verify": verifyErr, "settle": settleErr} {
+		var reason string
+		if refusal, ok := errors.AsType[*x402.VerifyError](err); ok {
+			reason = refusal.InvalidReason
+		} else if refusal, ok := errors.AsType[*x402.SettleError](err); ok {
+			reason = refusal.ErrorReason
+		}
+		assert.Equal(t, exact.ReasonMalformedTransaction, reason, "%s: %v", name, err)
+	}
+	assert.Zero(t, node.Simulates)
+	assert.Zero(t, node.Broadcasts)
 }

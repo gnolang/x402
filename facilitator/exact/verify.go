@@ -152,5 +152,11 @@ func verifyStatic(req types.PaymentRequirements, raw []byte) (tx *std.Tx, payer,
 	if bound != "" && decoded.Memo != bound {
 		return nil, "", ReasonMemoMismatch
 	}
+	// The chain refuses any encoding of a transaction but the canonical one, as
+	// a decode error. Re-encoding costs more than decoding for some values, so
+	// like the chain this runs only once the cheaper checks have passed.
+	if err := amino.CheckCanonical(raw, &decoded); err != nil {
+		return nil, "", ReasonMalformedTransaction
+	}
 	return &decoded, send.FromAddress.String(), ""
 }
