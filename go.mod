@@ -3,7 +3,7 @@ module github.com/gnolang/x402
 go 1.26.10
 
 require (
-	github.com/gnolang/gno v1.7.1
+	github.com/gnolang/gno v1.8.1
 	github.com/stretchr/testify v1.12.1
 	github.com/x402-foundation/x402/go/v2 v2.33.0
 )
