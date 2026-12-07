@@ -101,23 +101,25 @@ func VerifyStatic(req types.PaymentRequirements, transaction string) (tx *std.Tx
 	if err != nil {
 		return nil, "", ReasonMalformedTransaction
 	}
-	return verifyStatic(req, raw)
+	tx, payer, reason, _ = verifyStatic(req, raw)
+	return tx, payer, reason
 }
 
 // verifyStatic is VerifyStatic over the transaction's bytes, decoded once by a
-// caller that broadcasts them.
-func verifyStatic(req types.PaymentRequirements, raw []byte) (tx *std.Tx, payer, reason string) {
+// caller that broadcasts them. cause carries why the bytes were refused as
+// malformed, which the reason alone does not tell apart.
+func verifyStatic(req types.PaymentRequirements, raw []byte) (tx *std.Tx, payer, reason string, cause error) {
 	// Empty bytes decode as a transaction with no message and no signature, which
 	// is not one the payer sent.
 	if len(raw) == 0 {
-		return nil, "", ReasonMalformedTransaction
+		return nil, "", ReasonMalformedTransaction, nil
 	}
 	var decoded std.Tx
 	if err := amino.Unmarshal(raw, &decoded); err != nil {
-		return nil, "", ReasonMalformedTransaction
+		return nil, "", ReasonMalformedTransaction, err
 	}
 	if len(decoded.Signatures) != 1 {
-		return nil, "", ReasonSignatureCount
+		return nil, "", ReasonSignatureCount, nil
 	}
 	// One signature may still carry a threshold key holding thousands of
 	// subkeys, each costing a verification. The chain counts subkeys in its
@@ -129,34 +131,34 @@ func verifyStatic(req types.PaymentRequirements, raw []byte) (tx *std.Tx, payer,
 	// payment carries one signature from one signer, and the single-subkey
 	// threshold key is the only one a subkey count would have admitted anyway.
 	if _, ok := decoded.Signatures[0].PubKey.(multisig.PubKeyMultisigThreshold); ok {
-		return nil, "", ReasonSignatureCount
+		return nil, "", ReasonSignatureCount, nil
 	}
 	if len(decoded.Msgs) != 1 {
-		return nil, "", ReasonUnexpectedMessage
+		return nil, "", ReasonUnexpectedMessage, nil
 	}
 	send, ok := decoded.Msgs[0].(bank.MsgSend)
 	if !ok {
-		return nil, "", ReasonUnexpectedMessage
+		return nil, "", ReasonUnexpectedMessage, nil
 	}
 	if send.ToAddress.String() != req.PayTo {
-		return nil, "", ReasonRecipientMismatch
+		return nil, "", ReasonRecipientMismatch, nil
 	}
 	want, err := std.ParseCoins(req.Amount + req.Asset)
 	if err != nil || len(want) != 1 || len(send.Amount) != 1 || send.Amount[0] != want[0] {
-		return nil, "", ReasonAmountMismatch
+		return nil, "", ReasonAmountMismatch, nil
 	}
 	bound, err := memo(req.Extra)
 	if err != nil {
-		return nil, "", ReasonInvalidRequirements
+		return nil, "", ReasonInvalidRequirements, nil
 	}
 	if bound != "" && decoded.Memo != bound {
-		return nil, "", ReasonMemoMismatch
+		return nil, "", ReasonMemoMismatch, nil
 	}
 	// The chain refuses any encoding of a transaction but the canonical one, as
 	// a decode error. Re-encoding costs more than decoding for some values, so
 	// like the chain this runs only once the cheaper checks have passed.
 	if err := amino.CheckCanonical(raw, &decoded); err != nil {
-		return nil, "", ReasonMalformedTransaction
+		return nil, "", ReasonMalformedTransaction, err
 	}
-	return &decoded, send.FromAddress.String(), ""
+	return &decoded, send.FromAddress.String(), "", nil
 }

@@ -107,9 +107,9 @@ func TestVerifyAccountChecksAcceptsJSSignedPayment(t *testing.T) {
 // foreign SDK produced. The chain's hash for a transaction is the hash of the
 // bytes it receives, so a re-encoding would record a payment under a hash the
 // payer cannot compute from what they signed, even though the signature, which
-// covers the sign doc rather than the bytes, still verifies. The JS encoding of
-// this fixture differs from amino's, so a re-encoding cannot pass here by
-// coincidence.
+// covers the sign doc rather than the bytes, still verifies. Only a canonical
+// encoding is accepted, and it re-encodes to the same bytes, so this pins what
+// is broadcast without being able to tell a relay from a re-encoding.
 func TestSettleBroadcastsThePayersOwnBytes(t *testing.T) {
 	transaction := interopTransaction(t)
 	payload, err := base64.StdEncoding.DecodeString(transaction)

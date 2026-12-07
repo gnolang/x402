@@ -355,15 +355,18 @@ func TestTheMechanismRefusesANonCanonicalTransactionOffline(t *testing.T) {
 	_, verifyErr := facilitator.Verify(context.Background(), payload, requirements, nil)
 	_, settleErr := facilitator.Settle(context.Background(), payload, requirements, nil)
 
-	for name, err := range map[string]error{"verify": verifyErr, "settle": settleErr} {
-		var reason string
-		if refusal, ok := errors.AsType[*x402.VerifyError](err); ok {
-			reason = refusal.InvalidReason
-		} else if refusal, ok := errors.AsType[*x402.SettleError](err); ok {
-			reason = refusal.ErrorReason
-		}
-		assert.Equal(t, exact.ReasonMalformedTransaction, reason, "%s: %v", name, err)
-	}
+	// The reason is shared with bytes that do not decode at all, so the message
+	// is what tells a client author which one their wallet produced.
+	verifyRefusal, ok := errors.AsType[*x402.VerifyError](verifyErr)
+	require.True(t, ok, "verify: want *x402.VerifyError, got %v", verifyErr)
+	assert.Equal(t, exact.ReasonMalformedTransaction, verifyRefusal.InvalidReason)
+	assert.Contains(t, verifyRefusal.InvalidMessage, "non-canonical")
+
+	settleRefusal, ok := errors.AsType[*x402.SettleError](settleErr)
+	require.True(t, ok, "settle: want *x402.SettleError, got %v", settleErr)
+	assert.Equal(t, exact.ReasonMalformedTransaction, settleRefusal.ErrorReason)
+	assert.Contains(t, settleRefusal.ErrorMessage, "non-canonical")
+
 	assert.Zero(t, node.Simulates)
 	assert.Zero(t, node.Broadcasts)
 }
