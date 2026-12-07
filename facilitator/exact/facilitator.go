@@ -356,9 +356,9 @@ func (f *Facilitator) checkOffline(payload types.PaymentPayload, req types.Payme
 	if err != nil {
 		return refusePayment("", ReasonMalformedTransaction, err)
 	}
-	tx, payer, reason := verifyStatic(req, raw)
+	tx, payer, reason, cause := verifyStatic(req, raw)
 	if reason != "" {
-		return refusePayment("", reason, nil)
+		return refusePayment("", reason, cause)
 	}
 	return paymentCheck{verdict: paymentAccepted, tx: tx, raw: raw, payer: payer}
 }
