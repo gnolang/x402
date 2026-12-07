@@ -223,16 +223,27 @@ func newSeller(ctx context.Context, cfg sellerConfig) (http.Handler, error) {
 	}
 
 	facilitator := x402http.NewHTTPFacilitatorClient(&x402http.FacilitatorConfig{URL: cfg.facilitatorURL})
+	logRefusal := func(reason, payer, detail string) {
+		cfg.log.Warn("payment refused", "reason", reason, "payer", payer, "detail", detail)
+	}
+
 	server := x402.Newx402ResourceServer(
 		x402.WithFacilitatorClient(facilitator),
 
 		// The middleware answers a payment the facilitator refuses with a 402 and
-		// calls no handler for it, so this hook is the only place a seller learns of
-		// it. A payment that never reached the facilitator does not get here.
+		// calls no handler for it, so these hooks are the only place a seller learns
+		// of it. A refusal sent as a 200 with isValid false reaches the AfterVerify
+		// hook; one sent with an error status reaches OnVerifyFailure as a
+		// *VerifyError. A payment that never reached the facilitator gets to neither.
+		x402.WithAfterVerifyHook(func(verified x402.VerifyResultContext) (*x402.AfterVerifyResult, error) {
+			if !verified.Result.IsValid {
+				logRefusal(verified.Result.InvalidReason, verified.Result.Payer, verified.Result.InvalidMessage)
+			}
+			return nil, nil
+		}),
 		x402.WithOnVerifyFailureHook(func(failure x402.VerifyFailureContext) (*x402.VerifyFailureHookResult, error) {
 			if refusal, ok := errors.AsType[*x402.VerifyError](failure.Error); ok {
-				cfg.log.Warn("payment refused",
-					"reason", refusal.InvalidReason, "payer", refusal.Payer, "detail", refusal.InvalidMessage)
+				logRefusal(refusal.InvalidReason, refusal.Payer, refusal.InvalidMessage)
 			} else {
 				cfg.log.Error("payment not checked", "err", failure.Error)
 			}

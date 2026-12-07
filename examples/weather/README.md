@@ -255,7 +255,7 @@ The seller follows [How a payment works](../../README.md#how-a-payment-works): v
 settle. In `main.go` that shows in three places:
 
 - **A payment the facilitator refuses gets a 402, like an unpaid request.** The buyer's 402 names
-  the reason, and the middleware calls no handler for it. The seller's `OnVerifyFailure` hook logs
+  the reason, and the middleware calls no handler for it. The seller's `AfterVerify` hook logs
   it as `payment refused`, with the reason and, once the signature verified, the payer.
 - **A resource that fails is never charged for.** The middleware buffers the response and skips
   settlement on any status ≥400.

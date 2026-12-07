@@ -50,7 +50,7 @@ jobs:
       # A release must not ship a facilitator that fails its own tests, and the
       # e2e is the only thing that proves a payment settles.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with: { go-version: '1.26.5' }
+        with: { go-version: '1.26.10' }
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
         with: { node-version: '24' }
       - run: go test ./...
@@ -109,7 +109,7 @@ jobs:
       # write this repository's Actions cache, and goreleaser would link a
       # restored build cache entry into the release binaries as it is.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with: { go-version: '1.26.5', cache: false }
+        with: { go-version: '1.26.10', cache: false }
 
       # All fallible setup runs BEFORE the tag push: nothing that can fail may sit
       # between the tag push and goreleaser, so a setup failure cannot strand a tag.
@@ -269,7 +269,7 @@ jobs:
       # No cache: jobs that run dependency code write this repository's Actions
       # cache, and a restored build cache entry would run here, beside id-token.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with: { go-version: '1.26.5', cache: false }
+        with: { go-version: '1.26.10', cache: false }
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
         with:
           node-version: '24'
@@ -354,7 +354,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The seller, and the page's payment logic the binary embeds.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        with: { go-version: '1.26.5' }
+        with: { go-version: '1.26.10' }
       - run: go test ./examples/weather/...
       - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
         with: { node-version: '24' }

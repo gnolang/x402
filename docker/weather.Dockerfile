@@ -16,7 +16,7 @@
 
 # The compiler runs on the build host and cross-compiles, so a multi-platform
 # build never emulates the Go toolchain.
-FROM --platform=$BUILDPLATFORM golang:1.26.5@sha256:705e964a93a2fd2e75c7d59bb7d781b57e30f12293ffde5175c69229e18fb678 AS build
+FROM --platform=$BUILDPLATFORM golang:1.26.10@sha256:cfa27959837144bf4649802ba38e59daffd0dd2a7994aa83daaf113285b0f551 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
