@@ -87,6 +87,9 @@ export class FakeProvider implements Provider {
   estimateGas(): Promise<bigint> {
     return this.unreachable();
   }
+  simulateTx(): never {
+    return this.unreachable();
+  }
   getTransaction(): never {
     return this.unreachable();
   }
